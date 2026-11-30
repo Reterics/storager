@@ -18,7 +18,7 @@ function Invoices() {
   const dbContext = useContext(DBContext);
   const { t } = useTranslation();
 
-  const [invoices, setInvoices] = useState<InvoiceType[]>(
+  const [allInvoices, setAllInvoices] = useState<InvoiceType[]>(
     dbContext?.data.invoices || [],
   );
   const [shops] = useState<Shop[]>(dbContext?.data.shops || []);
@@ -31,11 +31,13 @@ function Invoices() {
   const [activeFilter, setActiveFilter] = useState<boolean>(false);
 
   const filterItems = (
+    source: InvoiceType[],
     shopFilter?: string,
     searchFilter?: string,
     onlyActive?: boolean,
   ) => {
-    let items = dbContext?.data.invoices ?? [];
+    // Copy: sorting must not reorder the shared context array
+    let items = [...source];
 
     if (shopFilter) {
       const filteredShopId = shops.find((shop) => shop.name === shopFilter)?.id;
@@ -71,24 +73,18 @@ function Invoices() {
     return items;
   };
 
-  const searchItems = (filterBy: string) => {
-    setSearchFilter(filterBy);
-    setInvoices(filterItems(shopFilter, filterBy, activeFilter));
-  };
-
-  const selectShopFilter = (shop: string) => {
-    setShopFilter(shop);
-    setInvoices(filterItems(shop, searchFilter, activeFilter));
-  };
-
-  const selectActiveFilter = (activeOnly: boolean) => {
-    setActiveFilter(activeOnly);
-    setInvoices(filterItems(shopFilter, searchFilter, activeOnly));
-  };
+  const invoices = filterItems(
+    allInvoices,
+    shopFilter,
+    searchFilter,
+    activeFilter,
+  );
 
   const saveInvoice = async (type: InvoiceType) => {
     const updatedInvoices = await dbContext?.setData('invoices', type);
-    setInvoices(updatedInvoices as InvoiceType[]);
+    if (Array.isArray(updatedInvoices)) {
+      setAllInvoices(updatedInvoices as InvoiceType[]);
+    }
     setModalTemplate(null);
   };
 
@@ -100,8 +96,10 @@ function Invoices() {
       const updatedInvoices = (await dbContext?.removeData(
         'invoices',
         item.id,
-      )) as InvoiceType[];
-      setInvoices(updatedInvoices);
+      )) as InvoiceType[] | null;
+      if (Array.isArray(updatedInvoices)) {
+        setAllInvoices(updatedInvoices);
+      }
     }
   };
 
@@ -179,13 +177,13 @@ function Invoices() {
               ),
           },
         ]}
-        onSearch={searchItems}
+        onSearch={setSearchFilter}
         tableLimits={tableLimits}
         setTableLimits={setTableLimits}
         shopFilter={shopFilter}
-        setShopFilter={selectShopFilter}
+        setShopFilter={setShopFilter}
         activeFilter={activeFilter}
-        setActiveFilter={selectActiveFilter}
+        setActiveFilter={setActiveFilter}
       />
       <div className="mb-2 mt-1" />
 
