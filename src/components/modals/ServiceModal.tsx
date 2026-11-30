@@ -189,7 +189,8 @@ export default function ServiceModal({
             { name: t('No'), value: 'no' },
           ]}
           name="guaranteed"
-          value={service.guaranteed}
+          // Missing value means "no" everywhere else; don't show "Yes" for it
+          value={service.guaranteed || 'no'}
           onSelect={(e) =>
             changeType(
               e as unknown as ChangeEvent<HTMLInputElement>,

@@ -1,6 +1,6 @@
 import { TableViewActions } from '../components/elements/TableViewComponent.tsx';
 import { toUserDateTime } from './data.ts';
-import type { PrintableDataProps } from './print.tsx';
+import { withCurrency, type PrintableDataProps } from './print.tsx';
 import type {
   Lease,
   LeaseCompletion,
@@ -26,13 +26,13 @@ export function leaseDataToPrintable(
 
       { '': t('Recipient') },
       [{ [t('Name')]: item.service_name || '' }],
-      [{ [t('Phone')]: item.service_address || '' }],
+      [{ [t('Address')]: item.service_address || '' }],
       [{ [t('Email')]: item.service_email || '' }],
 
       { '': t('Item and rental details') },
       [{ [t('Type')]: (item.type || '')?.split(',').join(', ') }],
       [{ [t('Description')]: item.description || '' }],
-      [{ [t('Expected cost')]: item.expected_cost + ' HUF' }],
+      [{ [t('Expected cost')]: withCurrency(item.expected_cost) }],
       [{ [t('Note')]: item.note || '' }],
       [],
       settings?.rentalConditions || '',
@@ -59,14 +59,14 @@ export function leaseCompletionToPrintable(
 
       { '': t('Recipient') },
       [{ [t('Name')]: item.service_name || '' }],
-      [{ [t('Phone')]: item.service_address || '' }],
+      [{ [t('Address')]: item.service_address || '' }],
       [{ [t('Email')]: item.service_email || '' }],
 
       { '': t('Item and rental details') },
       [{ [t('Description')]: item.description || '' }],
       [{ [t('Accessories')]: item.accessories || '' }],
-      [{ [t('Rental Description')]: item.rental_cost || '' }],
-      [{ [t('Renal Cost')]: item.rental_description + ' HUF' }],
+      [{ [t('Rental Description')]: item.rental_description || '' }],
+      [{ [t('Rental cost')]: withCurrency(item.rental_cost) }],
       [],
       [{ [t('Date')]: item.date || '' }],
     ],

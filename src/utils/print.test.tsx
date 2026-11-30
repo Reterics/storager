@@ -4,8 +4,10 @@ import {
   completionFormToPrintable,
   formatChanges,
   capitalize,
+  withCurrency,
 } from './print';
-import type { ServiceData } from '../interfaces/interfaces.ts';
+import { leaseCompletionToPrintable } from './lease';
+import type { LeaseCompletion, ServiceData } from '../interfaces/interfaces.ts';
 import type { TFunction } from 'i18next';
 
 describe('print.tsx', () => {
@@ -80,5 +82,59 @@ describe('print.tsx', () => {
 
   it('should capitalize a string', () => {
     expect(capitalize('hello')).toBe('Hello');
+  });
+
+  // Flatten [{label: value}] rows into a label -> value map
+  const rows = (data: unknown[]) =>
+    Object.assign(
+      {},
+      ...data.filter(Array.isArray).flatMap((r) => r as object[]),
+    ) as Record<string, string>;
+
+  it('labels the recipient address as Address and translates guarantee', () => {
+    const t2 = ((key: string) => (key === 'no' ? 'Nem' : key)) as TFunction<
+      'translation',
+      undefined
+    >;
+    const result = serviceDataToPrintable(
+      {
+        id: 's',
+        service_address: '8900 Main st',
+        service_phone: '+36 1',
+      } as ServiceData,
+      { id: 'x' },
+      t2,
+    );
+    const map = rows(result.data);
+    expect(map['Address']).toBe('8900 Main st');
+    expect(map['Phone']).toBe('');
+    expect(map['Guaranteed']).toBe('Nem');
+  });
+
+  it('does not print "undefined HUF" for missing costs', () => {
+    const service = rows(
+      serviceDataToPrintable({ id: 's' } as ServiceData, { id: 'x' }, t).data,
+    );
+    expect(service['Expected cost']).toBe('');
+    const completion = rows(
+      completionFormToPrintable({ id: 'c', repair_cost: '200' }, t).data,
+    );
+    expect(completion['Repair Cost']).toBe('200 HUF');
+    expect(withCurrency(0)).toBe('0 HUF');
+  });
+
+  it('prints lease completion cost and description under the right labels', () => {
+    const result = rows(
+      leaseCompletionToPrintable(
+        {
+          id: 'l',
+          rental_cost: '5000',
+          rental_description: 'Returned scratched',
+        } as LeaseCompletion,
+        t,
+      ).data,
+    );
+    expect(result['Rental cost']).toBe('5000 HUF');
+    expect(result['Rental Description']).toBe('Returned scratched');
   });
 });

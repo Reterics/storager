@@ -14,6 +14,10 @@ export interface PrintableDataProps {
   printNow?: boolean;
 }
 
+// Empty costs print as blank instead of "undefined HUF"
+export const withCurrency = (value?: string | number | null) =>
+  value === undefined || value === null || value === '' ? '' : value + ' HUF';
+
 export const serviceDataToPrintable = (
   item: ServiceData,
   settings: SettingsItems,
@@ -30,17 +34,17 @@ export const serviceDataToPrintable = (
 
       { '': t('Recipient') },
       [{ [t('Name')]: item.service_name || '' }],
-      [{ [t('Phone')]: item.service_address || '' }],
+      [{ [t('Address')]: item.service_address || '' }],
       [{ [t('Email')]: item.service_email || '' }],
 
       { '': t('Item and service details') },
       [{ [t('Type')]: (item.type || '')?.split(',').join(', ') }],
       [{ [t('Description')]: item.description || '' }],
       [{ [t('status')]: t(item.serviceStatus || serviceStatusList[0]) }],
-      [{ [t('Guaranteed')]: item.guaranteed || '' }],
+      [{ [t('Guaranteed')]: t(item.guaranteed || 'no') }],
       [{ [t('Accessories')]: item.accessories || '' }],
       [{ [t('Repair Description')]: item.repair_description || '' }],
-      [{ [t('Expected cost')]: item.expected_cost + ' HUF' }],
+      [{ [t('Expected cost')]: withCurrency(item.expected_cost) }],
       [{ [t('Note')]: item.note || '' }],
       [],
       settings?.serviceAgreement || '',
@@ -72,16 +76,16 @@ export const completionFormToPrintable = (
 
       { '': t('Recipient') },
       [{ [t('Name')]: item.service_name || '' }],
-      [{ [t('Phone')]: item.service_address || '' }],
+      [{ [t('Address')]: item.service_address || '' }],
       [{ [t('Email')]: item.service_email || '' }],
 
       { '': t('Item and service details') },
       [{ [t('Type')]: (item.type || '')?.split(',').join(', ') }],
       [{ [t('Description')]: item.description || '' }],
-      [{ [t('Guaranteed')]: item.guaranteed || '' }],
+      [{ [t('Guaranteed')]: t(item.guaranteed || 'no') }],
       [{ [t('Accessories')]: item.accessories || '' }],
       [{ [t('Repair Description')]: item.repair_description || '' }],
-      [{ [t('Repair Cost')]: item.repair_cost + ' HUF' }],
+      [{ [t('Repair Cost')]: withCurrency(item.repair_cost) }],
       [],
       [{ [t('Date')]: item.date || '' }],
     ],

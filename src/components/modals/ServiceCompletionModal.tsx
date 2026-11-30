@@ -169,11 +169,11 @@ export default function ServiceCompletionModal({
         />
         <StyledSelect
           options={[
-            { name: 'Yes', value: 'yes' },
-            { name: 'No', value: 'no' },
+            { name: t('Yes'), value: 'yes' },
+            { name: t('No'), value: 'no' },
           ]}
           name="guaranteed"
-          value={formData.guaranteed}
+          value={formData.guaranteed || 'no'}
           onSelect={(e) =>
             changeType(
               e as unknown as ChangeEvent<HTMLInputElement>,
