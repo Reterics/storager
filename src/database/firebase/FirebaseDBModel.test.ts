@@ -12,6 +12,9 @@ import {
   collection,
   getDocs,
   getDoc,
+  getDocFromServer,
+  getDocsFromServer,
+  where,
   doc,
   setDoc,
   deleteDoc,
@@ -34,6 +37,12 @@ vi.mock('firebase/firestore', () => ({
   query: vi.fn(),
   doc: vi.fn().mockResolvedValue({}),
   getDoc: vi.fn(),
+  getDocFromServer: vi.fn(),
+  getDocsFromServer: vi.fn(),
+  where: vi.fn(),
+  orderBy: vi.fn(),
+  limit: vi.fn(),
+  documentId: vi.fn(),
   setDoc: vi.fn(),
   addDoc: vi.fn(),
   deleteDoc: vi.fn(),
@@ -63,6 +72,63 @@ describe('FirebaseDBModel', () => {
       expect(getFirestore).toHaveBeenCalledWith(mockApp);
       expect(model.getApp()).toBe(mockApp);
       expect(model.getDB()).toBe(mockDb);
+    });
+  });
+
+  describe('getRemoteDoc', () => {
+    it('returns the server doc without caching it', async () => {
+      vi.mocked(getDocFromServer).mockResolvedValue({
+        id: '00007',
+        exists: () => true,
+        data: () => ({ client_name: 'Anna', deleted: true }),
+      } as unknown as DocumentSnapshot);
+
+      const result = await model.getRemoteDoc('services', '00007');
+      expect(result).toEqual({
+        id: '00007',
+        client_name: 'Anna',
+        deleted: true,
+      });
+      expect(model.getCachedEntry('00007', 'services')).toBeUndefined();
+    });
+
+    it('returns null for a missing doc and undefined when offline', async () => {
+      vi.mocked(getDocFromServer).mockResolvedValueOnce({
+        id: 'x',
+        exists: () => false,
+      } as unknown as DocumentSnapshot);
+      expect(await model.getRemoteDoc('services', 'x')).toBeNull();
+
+      vi.mocked(getDocFromServer).mockRejectedValueOnce(new Error('offline'));
+      expect(await model.getRemoteDoc('services', 'x')).toBeUndefined();
+    });
+  });
+
+  describe('getHighestNumericId', () => {
+    it('returns the highest numeric id above the local max, ignoring non-numeric ones', async () => {
+      const docs = [{ id: '00040' }, { id: '0004x' }, { id: '00042' }];
+      vi.mocked(getDocsFromServer).mockResolvedValue({
+        size: docs.length,
+        forEach: (cb: (d: { id: string }) => void) => docs.forEach(cb),
+      } as unknown as Awaited<ReturnType<typeof getDocsFromServer>>);
+
+      expect(await model.getHighestNumericId('services', 12)).toBe(42);
+      expect(where).toHaveBeenCalledWith(undefined, '>', '00012');
+      expect(getDocsFromServer).toHaveBeenCalledTimes(1);
+    });
+
+    it('returns the local max when nothing higher exists', async () => {
+      vi.mocked(getDocsFromServer).mockResolvedValue({
+        size: 0,
+        forEach: () => undefined,
+      } as unknown as Awaited<ReturnType<typeof getDocsFromServer>>);
+
+      expect(await model.getHighestNumericId('services', 12)).toBe(12);
+    });
+
+    it('returns null when the server cannot be reached', async () => {
+      vi.mocked(getDocsFromServer).mockRejectedValue(new Error('offline'));
+      expect(await model.getHighestNumericId('services')).toBeNull();
     });
   });
 

@@ -7,6 +7,7 @@ import type {
 import { serviceStatusList } from '../interfaces/interfaces.ts';
 import { filterServices, getServiceLineData } from '../utils/service.ts';
 import { generateServiceId } from '../utils/data.ts';
+import { resolveRecordId } from '../utils/recordId.ts';
 import type { TFunction } from 'i18next';
 import type { PrintViewData } from '../interfaces/pdf.ts';
 
@@ -120,22 +121,14 @@ export class ServiceManager {
       'services',
     )) as ServiceData[];
 
-    // validate id
-    const currentItem = updatedItems.find((item) => item.id === serviceData.id);
-    if (
-      currentItem?.client_name &&
-      serviceData.client_name &&
-      currentItem.client_name.toLowerCase() !==
-        serviceData.client_name.toLowerCase()
-    ) {
-      // if there is an item with different client names, we regenerate the id
-      serviceData.id = generateServiceId(
-        updatedItems,
-        this.shop?.id,
-        this.dbContext.data.shops,
-        this.dbContext.data.deleted,
-      );
-    }
+    // validate id against local and server data (new id if it is taken)
+    serviceData.id = await resolveRecordId(
+      this.dbContext,
+      'services',
+      serviceData,
+      updatedItems,
+      this.shop?.id,
+    );
 
     updatedItems = (await this.dbContext.setData(
       'services',

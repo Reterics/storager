@@ -8,10 +8,14 @@ import {
   query,
   doc,
   getDoc,
+  getDocFromServer,
   setDoc,
   addDoc,
   getDocs,
+  getDocsFromServer,
   where,
+  limit,
+  documentId,
   deleteDoc,
   deleteField,
   writeBatch,
@@ -491,6 +495,73 @@ export default class FirebaseDBModel extends DBModel {
       return data;
     }
     return null;
+  }
+
+  /**
+   * Reads one document straight from the server without touching the local
+   * cache (unlike `get`, which would push old or deleted docs into the list).
+   * Returns null when the document does not exist and undefined when the
+   * server cannot be reached, so callers can fall back to local data.
+   */
+  async getRemoteDoc(
+    table: string,
+    id: string,
+  ): Promise<CommonCollectionData | null | undefined> {
+    try {
+      const snap = await getDocFromServer(doc(this._db, table, id));
+      return snap.exists()
+        ? ({ ...snap.data(), id: snap.id } as CommonCollectionData)
+        : null;
+    } catch (e) {
+      console.warn(
+        'Remote lookup failed for ' + table + '/' + id,
+        (e as { code?: string })?.code,
+        e,
+      );
+      return undefined;
+    }
+  }
+
+  /**
+   * Highest purely numeric document id on the server that is above `above`
+   * (usually the highest id known locally), including soft-deleted docs and
+   * docs outside the local cache. Returns `above` when nothing is higher.
+   *
+   * Single query in ascending id order (the default document-id index, so no
+   * composite index is needed). The newest ids are always within the cached
+   * cold-start window, so this normally returns no docs; the save-time
+   * existence check covers anything beyond the limit.
+   * Relies on the zero-padded 5-digit id format (lexicographic order).
+   * Returns null when the query fails (offline, permissions, etc.).
+   */
+  async getHighestNumericId(
+    table: string,
+    above = 0,
+  ): Promise<number | null> {
+    try {
+      const snapshot = await getDocsFromServer(
+        query(
+          collection(this._db, table),
+          where(documentId(), '>', String(above).padStart(5, '0')),
+          where(documentId(), '<=', '99999'),
+          limit(100),
+        ),
+      );
+      let max = above;
+      snapshot.forEach((d) => {
+        if (/^\d+$/.test(d.id)) {
+          max = Math.max(max, parseInt(d.id, 10));
+        }
+      });
+      return max;
+    } catch (e) {
+      console.warn(
+        'Failed to read the highest id of ' + table,
+        (e as { code?: string })?.code,
+        e,
+      );
+      return null;
+    }
   }
 
   async remove(id: string, table: string): Promise<void> {

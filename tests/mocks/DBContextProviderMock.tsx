@@ -17,6 +17,8 @@ const DBContextProviderMock = ({children, ctxDataOverride,
     refreshImagePointers= vi.fn(),
     uploadDataBatch= vi.fn(),
     updateLatest = vi.fn(),
+    getNextId = vi.fn().mockResolvedValue('00001'),
+    getRemoteEntry = vi.fn().mockResolvedValue(null),
 }:{
     children: React.ReactNode,
     ctxDataOverride?: ContextData,
@@ -29,6 +31,8 @@ const DBContextProviderMock = ({children, ctxDataOverride,
     refreshImagePointers?: Mock<()=>Promise<void>>,
     uploadDataBatch?: Mock<()=>Promise<ContextDataCollectionType | null>>,
     updateLatest?: Mock<()=>Promise<ContextDataCollectionType | null>>,
+    getNextId?: Mock<()=>Promise<string>>,
+    getRemoteEntry?: Mock<()=>Promise<ContextDataValueType | null | undefined>>,
 }) => {
     //const authContext = {user: currentUserMock};
     /*const shopContext = {
@@ -65,7 +69,9 @@ const DBContextProviderMock = ({children, ctxDataOverride,
             refreshImagePointers: refreshImagePointers,
             uploadDataBatch: uploadDataBatch,
             getType: getType,
-            updateLatest: updateLatest
+            updateLatest: updateLatest,
+            getNextId: getNextId,
+            getRemoteEntry: getRemoteEntry,
         }}>{children}</DBContext.Provider>
     )
 }

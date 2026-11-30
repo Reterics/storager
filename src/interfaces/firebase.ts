@@ -111,6 +111,17 @@ export interface DBContextType {
   updateLatest: (
     key: ContextDataType,
   ) => Promise<SettingsItems | ContextDataValueType[] | null>;
+  /** Next free numeric id, checked against the server (not only the local cache) */
+  getNextId: (
+    key: 'services' | 'leases',
+    shopId?: string,
+    floor?: number,
+  ) => Promise<string>;
+  /** Server copy of a document; null = missing, undefined = server unreachable */
+  getRemoteEntry: (
+    key: ContextDataType,
+    id: string,
+  ) => Promise<ContextDataValueType | null | undefined>;
 }
 
 export interface CommonCollectionData {

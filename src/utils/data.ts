@@ -21,11 +21,17 @@ export const toUserDateTime = (date: Date) => {
   return `${datePart} ${timePart}`;
 };
 
+/**
+ * Generates the next numeric service/lease id for the current shop.
+ * `floor` is the highest numeric id known to exist on the server; it keeps the
+ * result above records that are not in the local cache.
+ */
 export const generateServiceId = (
-  servicedItems: ServiceData[] | Lease[],
+  servicedItems: ServiceData[] | Lease[] | { id: string }[],
   currentShopId?: string,
   shops: Shop[] = [],
   deleted: ContextDataValueType[] = [],
+  floor = 0,
 ) => {
   const shopIndex = Math.max(
     0,
@@ -42,7 +48,7 @@ export const generateServiceId = (
       .map((item) => parseInt(item.id)),
   ]);
 
-  let lastNumber = Math.max(...existingIds, 0);
+  let lastNumber = Math.max(...existingIds, floor || 0, 0);
   lastNumber +=
     (shopIndex - (lastNumber % shopLength) + shopLength) % shopLength;
 

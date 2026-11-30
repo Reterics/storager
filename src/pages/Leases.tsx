@@ -10,11 +10,8 @@ import type {
   ServiceLineData,
 } from '../interfaces/interfaces.ts';
 import { leaseStatusList } from '../interfaces/interfaces.ts';
-import {
-  compareNormalizedStrings,
-  generateServiceId,
-  reduceToRecordById,
-} from '../utils/data.ts';
+import { generateServiceId, reduceToRecordById } from '../utils/data.ts';
+import { resolveRecordId } from '../utils/recordId.ts';
 import type { PrintViewData } from '../interfaces/pdf.ts';
 import TableViewComponent, {
   TableViewActions,
@@ -79,23 +76,18 @@ function Leases() {
   const saveLease = async (leaseData: Lease, archive = true) => {
     let updatedItems = (await dbContext?.updateLatest('leases')) as Lease[];
 
-    const currentItem = updatedItems.find((item) => item.id === leaseData.id);
-    if (
-      currentItem?.client_name &&
-      leaseData.client_name &&
-      !compareNormalizedStrings(currentItem.client_name, leaseData.client_name)
-    ) {
-      if (
-        await confirm(t('Do you want to save this item as a new service form?'))
-      ) {
-        // if there is an item with different client names, we regenerate the id
-        leaseData.id = generateServiceId(
-          updatedItems,
-          shop?.id,
-          dbContext?.data.shops,
-          dbContext?.data.deleted,
-        );
-      }
+    // validate id against local and server data; when an edit changes the
+    // client name, ask whether to save it as a new form
+    if (dbContext) {
+      leaseData.id = await resolveRecordId(
+        dbContext,
+        'leases',
+        leaseData,
+        updatedItems,
+        shop?.id,
+        () =>
+          confirm(t('Do you want to save this item as a new service form?')),
+      );
     }
 
     updatedItems = (await dbContext?.setData(

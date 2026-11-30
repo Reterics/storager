@@ -7,6 +7,7 @@ import type {
 import { leaseStatusList } from '../interfaces/interfaces.ts';
 import { filterLeases, getLeaseLineData } from '../utils/lease.ts';
 import { generateServiceId } from '../utils/data.ts';
+import { resolveRecordId } from '../utils/recordId.ts';
 import type { TFunction } from 'i18next';
 import type { PrintViewData } from '../interfaces/pdf.ts';
 
@@ -113,21 +114,14 @@ export class LeaseManager {
   async saveLeaseItem(leaseData: Lease, archive = true): Promise<Lease[]> {
     let updatedItems = (await this.dbContext.updateLatest('leases')) as Lease[];
 
-    // validate/regenerate id if client name changed
-    const currentItem = updatedItems.find((item) => item.id === leaseData.id);
-    if (
-      currentItem?.client_name &&
-      leaseData.client_name &&
-      currentItem.client_name.toLowerCase() !==
-        leaseData.client_name.toLowerCase()
-    ) {
-      leaseData.id = generateServiceId(
-        updatedItems,
-        this.shop?.id,
-        this.dbContext.data.shops,
-        this.dbContext.data.deleted,
-      );
-    }
+    // validate id against local and server data (new id if it is taken)
+    leaseData.id = await resolveRecordId(
+      this.dbContext,
+      'leases',
+      leaseData,
+      updatedItems,
+      this.shop?.id,
+    );
 
     updatedItems = (await this.dbContext.setData(
       'leases',

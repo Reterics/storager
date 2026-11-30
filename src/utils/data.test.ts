@@ -147,6 +147,21 @@ describe('utils/data additional coverage', () => {
     expect(id).toBe('00004');
   });
 
+  it('generateServiceId stays above the server floor and keeps the shop residue', () => {
+    const shops = [{ id: 'shop1' }, { id: 'shop2' }] as Shop[];
+    // Local cache only knows 00002, the server already has 00041
+    expect(generateServiceId([{ id: '00002' }], 'shop1', shops, [], 41)).toBe(
+      '00043',
+    );
+    expect(generateServiceId([{ id: '00002' }], 'shop2', shops, [], 41)).toBe(
+      '00042',
+    );
+    // A lower floor than the local max changes nothing
+    expect(generateServiceId([{ id: '00010' }], 'shop1', shops, [], 3)).toBe(
+      '00011',
+    );
+  });
+
   it('getChangedFields handles arrays with different lengths (lines 93-94, 104)', () => {
     const oldObj = { arr: [1] } as unknown as CommonCollectionData;
     const newObj = { arr: [1, 2] } as unknown as CommonCollectionData;

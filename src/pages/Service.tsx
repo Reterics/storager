@@ -19,11 +19,8 @@ import UnauthorizedComponent from '../components/Unauthorized.tsx';
 import PrintableVersionFrame from '../components/modals/PrintableVersionFrame.tsx';
 import type { PrintViewData } from '../interfaces/pdf.ts';
 import ListModal from '../components/modals/ListModal.tsx';
-import {
-  compareNormalizedStrings,
-  generateServiceId,
-  reduceToRecordById,
-} from '../utils/data.ts';
+import { generateServiceId, reduceToRecordById } from '../utils/data.ts';
+import { resolveRecordId } from '../utils/recordId.ts';
 import StyledSelect from '../components/elements/StyledSelect.tsx';
 import { filterServices, getServiceLineData } from '../utils/service.ts';
 import { confirm } from '../components/modalExporter.ts';
@@ -137,27 +134,18 @@ function Service() {
     let updatedItems = (await dbContext?.updateLatest(
       'services',
     )) as ServiceData[];
-    // validate id
-    const currentItem = updatedItems.find((item) => item.id === serviceData.id);
-    if (
-      currentItem?.client_name &&
-      serviceData.client_name &&
-      !compareNormalizedStrings(
-        currentItem.client_name,
-        serviceData.client_name,
-      )
-    ) {
-      if (
-        await confirm(t('Do you want to save this item as a new service form?'))
-      ) {
-        // if there is an item with different client names, we regenerate the id
-        serviceData.id = generateServiceId(
-          updatedItems,
-          shop?.id,
-          dbContext?.data.shops,
-          dbContext?.data.deleted,
-        );
-      }
+    // validate id against local and server data; when an edit changes the
+    // client name, ask whether to save it as a new service form
+    if (dbContext) {
+      serviceData.id = await resolveRecordId(
+        dbContext,
+        'services',
+        serviceData,
+        updatedItems,
+        shop?.id,
+        () =>
+          confirm(t('Do you want to save this item as a new service form?')),
+      );
     }
 
     updatedItems = (await dbContext?.setData(

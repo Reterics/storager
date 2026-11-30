@@ -37,6 +37,7 @@ import { ShopContext } from '../../store/ShopContext.tsx';
 import { imageModel } from './storage.ts';
 import type { LogEntry } from './FirebaseDBModel.ts';
 import UnauthorizedComponent from '../../components/Unauthorized.tsx';
+import { computeNextId } from '../../utils/recordId.ts';
 
 const userIsolatedKeys: ContextDataType[] = [
   'services',
@@ -705,6 +706,41 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
     return ctxData ? ctxData[key] : null;
   };
 
+  const getRemoteEntry = async (key: ContextDataType, id: string) => {
+    return (await firebaseModel.getRemoteDoc(firebaseCollections[key], id)) as
+      | ContextDataValueType
+      | null
+      | undefined;
+  };
+
+  const getNextId = async (
+    key: 'services' | 'leases',
+    shopId?: string,
+    floor = 0,
+  ): Promise<string> => {
+    const table = firebaseCollections[key];
+    // The whole local cache (not the owner-filtered context list) plus the
+    // server maximum, so ids of records we do not hold locally are skipped too
+    const local = (firebaseModel.getCached(table) ||
+      firebaseModel.getCached(key) ||
+      []) as { id: string }[];
+    const deleted = (firebaseModel.getCached('deleted') ||
+      []) as ContextDataValueType[];
+    return computeNextId({
+      local,
+      deleted,
+      shops: ctxData?.shops,
+      shopId,
+      floor,
+      getServerMax: (localMax) =>
+        firebaseModel.getHighestNumericId(table, localMax),
+      isTakenRemotely: async (id) => {
+        const existing = await firebaseModel.getRemoteDoc(table, id);
+        return existing === undefined ? undefined : existing !== null;
+      },
+    });
+  };
+
   useEffect(() => {
     if (!renderAfterCalled.current) {
       console.log('Load context data');
@@ -740,6 +776,8 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
         uploadDataBatch: updateContextBatched,
         getType: getType,
         updateLatest: updateLatestContext,
+        getNextId,
+        getRemoteEntry,
       }}
     >
       {ctxData && ctxData.currentUser && children}
