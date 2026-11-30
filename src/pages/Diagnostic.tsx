@@ -13,6 +13,7 @@ import TableViewComponent, {
 import UnauthorizedComponent from '../components/Unauthorized.tsx';
 import type { ContextDataType } from '../interfaces/firebase.ts';
 import { PageHead } from '../components/elements/PageHead.tsx';
+import SignatureMigrationPanel from '../components/SignatureMigrationPanel.tsx';
 
 interface Occurrence {
   source: ContextDataType;
@@ -253,6 +254,8 @@ function Diagnostic() {
           error={sinceLastBuild + t(' inconsistencies since last build')}
         />
       )}
+
+      {noModalActive && <SignatureMigrationPanel />}
 
       {noModalActive && (
         <TableViewComponent
