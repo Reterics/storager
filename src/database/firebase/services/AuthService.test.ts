@@ -7,6 +7,14 @@ vi.mock('firebase/auth', () => {
     signInWithEmailAndPassword: vi.fn(),
     createUserWithEmailAndPassword: vi.fn(),
     signOut: vi.fn(),
+    reauthenticateWithCredential: vi.fn(),
+    updatePassword: vi.fn(),
+    EmailAuthProvider: {
+      credential: vi.fn((email: string, password: string) => ({
+        email,
+        password,
+      })),
+    },
   };
 });
 
@@ -14,6 +22,8 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signOut,
+  reauthenticateWithCredential,
+  updatePassword,
 } from 'firebase/auth';
 import type { UserFormValues } from '../../../interfaces/interfaces.ts';
 
@@ -118,5 +128,43 @@ describe('AuthService', () => {
 
     await expect(SignOutFresh()).resolves.toBeUndefined();
     expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it('ChangePassword: re-authenticates with the old password then updates the signed-in user', async () => {
+    const currentUser = { uid: 'u1', email: 'me@x.com' };
+    vi.doMock('../config.ts', () => ({ firebaseAuth: { currentUser } }));
+    const { ChangePassword } = await import('./AuthService');
+
+    await ChangePassword({ oldPassword: 'old123', newPassword: 'new123' });
+
+    expect(reauthenticateWithCredential).toHaveBeenCalledWith(currentUser, {
+      email: 'me@x.com',
+      password: 'old123',
+    });
+    expect(updatePassword).toHaveBeenCalledWith(currentUser, 'new123');
+  });
+
+  it('ChangePassword: does not update when the old password is wrong', async () => {
+    const currentUser = { uid: 'u1', email: 'me@x.com' };
+    vi.doMock('../config.ts', () => ({ firebaseAuth: { currentUser } }));
+    const { ChangePassword } = await import('./AuthService');
+    (reauthenticateWithCredential as Mock).mockRejectedValue({
+      code: 'auth/invalid-credential',
+    });
+
+    await expect(
+      ChangePassword({ oldPassword: 'bad', newPassword: 'new123' }),
+    ).rejects.toEqual({ code: 'auth/invalid-credential' });
+    expect(updatePassword).not.toHaveBeenCalled();
+  });
+
+  it('ChangePassword: rejects when nobody is signed in', async () => {
+    vi.doMock('../config.ts', () => ({ firebaseAuth: { currentUser: null } }));
+    const { ChangePassword } = await import('./AuthService');
+
+    await expect(
+      ChangePassword({ oldPassword: 'a', newPassword: 'b' }),
+    ).rejects.toEqual({ code: 'auth/user-not-found' });
+    expect(updatePassword).not.toHaveBeenCalled();
   });
 });

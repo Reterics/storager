@@ -111,7 +111,7 @@ describe('AuthContext', () => {
 
     await waitFor(() => {
       expect(SignIn).toHaveBeenCalledWith(mockCredentials);
-      expect(queryByText('auth/wrong-password')).toBeInTheDocument();
+      expect(queryByText('Incorrect password')).toBeInTheDocument();
     });
   });
 

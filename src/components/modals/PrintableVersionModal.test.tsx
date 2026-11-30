@@ -14,17 +14,20 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
 vi.mock('jspdf', () => ({
-  default: vi.fn().mockImplementation(() => ({
-    addImage: vi.fn(),
-    addPage: vi.fn(),
-    save: vi.fn(),
-    internal: {
-      pageSize: {
-        getWidth: () => 210,
-        getHeight: () => 297,
+  // Vitest 4+ calls the implementation with `new`, so it must not be an arrow function
+  default: vi.fn().mockImplementation(function () {
+    return {
+      addImage: vi.fn(),
+      addPage: vi.fn(),
+      save: vi.fn(),
+      internal: {
+        pageSize: {
+          getWidth: () => 210,
+          getHeight: () => 297,
+        },
       },
-    },
-  })),
+    };
+  }),
 }));
 
 vi.mock('html2canvas', () => ({

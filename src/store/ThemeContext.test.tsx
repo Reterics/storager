@@ -21,6 +21,12 @@ describe('ThemeProvider', () => {
   beforeEach(() => {
     localStorage.clear();
     document.documentElement.className = ''; // Reset document classes
+    // jsdom has no matchMedia; vi.spyOn needs an existing function to wrap
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: false,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+    }) as unknown as typeof window.matchMedia;
   });
 
   it('renders with light theme by default if no theme is saved and system preference is light', () => {

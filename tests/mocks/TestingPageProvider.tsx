@@ -7,7 +7,18 @@ import type { Params } from 'react-router-dom';
 import type {Mock} from 'vitest';
 import { vi} from 'vitest'
 import DBContextProviderMock from "./DBContextProviderMock.tsx";
-import type {ContextData, ContextDataValueType} from "../../src/interfaces/firebase.ts";
+import type {ContextData} from "../../src/interfaces/firebase.ts";
+
+// vi.mock must be called at the module top level (Vitest 5+); it is hoisted anyway.
+vi.mock('react-router-dom', () => ({
+    useParams: (): Readonly<Params<string>> => ({ taskId: '' }),
+    useLocation: () => {
+        return {
+            pathname: '/?page='
+        }
+    },
+    useSearchParams: () => [{'page': '', get: () => ''}]
+}));
 
 const TestingPageProvider = ({
     children,
@@ -17,21 +28,11 @@ const TestingPageProvider = ({
     refreshImagePointers= vi.fn(),
 }: {
     children: ReactNode, ctxDataOverride?: ContextData,
-    removeData?: Mock<()=>Promise<ContextDataValueType[] | null>>,
-    setData?: Mock<()=>Promise<ContextDataValueType[] | null>>,
+    // Untyped: tests pass mocks with different return types, and Vitest 4+ Mock types are invariant
+    removeData?: Mock,
+    setData?: Mock,
     refreshImagePointers?: Mock<()=>Promise<void>>,
 }) => {
-
-    vi.mock('react-router-dom', () => ({
-        useParams: (): Readonly<Params<string>> => ({ taskId: '' }),
-        useLocation: () => {
-            return {
-                pathname: '/?page='
-            }
-        },
-        useSearchParams: () => [{'page': '', get: () => ''}]
-    }));
-
     return (
         <AuthContextProviderMock>
             <ThemeContextProviderMock>

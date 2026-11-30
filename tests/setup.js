@@ -1,4 +1,4 @@
-import { afterEach, vi, beforeAll } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 
@@ -15,31 +15,30 @@ afterEach(() => {
     changeLanguageMock.mockClear();
 });
 
-beforeAll(() => {
-    vi.mock('react-i18next', () => ({
-        useTranslation: () => {
-            return {
-                t: (key) => key,
-                i18n: {
-                    language: currentLanguage,
-                    changeLanguage: changeLanguageMock,
-                },
-            };
-        },
-    }));
+// vi.mock must be called at the module top level (Vitest 5+); it is hoisted anyway.
+vi.mock('react-i18next', () => ({
+    useTranslation: () => {
+        return {
+            t: (key) => key,
+            i18n: {
+                language: currentLanguage,
+                changeLanguage: changeLanguageMock,
+            },
+        };
+    },
+}));
 
-    vi.mock('react-signature-pad-wrapper', () => {
-        const { forwardRef, useImperativeHandle } = require('react');
-        const SignaturePad = forwardRef((_props, ref) => {
-            useImperativeHandle(ref, () => ({
-                isEmpty: () => true,
-                clear: () => {},
-                toDataURL: () => '',
-                fromDataURL: () => {},
-            }));
-            return require('react').createElement('canvas', { 'data-testid': 'signature-pad' });
-        });
-        SignaturePad.displayName = 'SignaturePad';
-        return { default: SignaturePad };
+vi.mock('react-signature-pad-wrapper', () => {
+    const { forwardRef, useImperativeHandle } = require('react');
+    const SignaturePad = forwardRef((_props, ref) => {
+        useImperativeHandle(ref, () => ({
+            isEmpty: () => true,
+            clear: () => {},
+            toDataURL: () => '',
+            fromDataURL: () => {},
+        }));
+        return require('react').createElement('canvas', { 'data-testid': 'signature-pad' });
     });
+    SignaturePad.displayName = 'SignaturePad';
+    return { default: SignaturePad };
 });
