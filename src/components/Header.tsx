@@ -25,11 +25,13 @@ import {
   BsReceipt,
   BsClipboardCheck,
   BsThreeDots,
+  BsKeyFill,
 } from 'react-icons/bs';
 import LoadingIcon from './elements/LoadingIcon.tsx';
 import PWAInstallButton from './elements/PWAInstallButton.tsx';
 import { flushSync } from 'react-dom';
 import { firebaseModel } from '../database/firebase/config.ts';
+import ChangePasswordModal from './modals/ChangePasswordModal.tsx';
 
 const navBase = 'flex items-center py-2 px-2 rounded md:px-2.5';
 const navActive = 'text-white bg-gray-700 md:bg-zinc-700 dark:bg-gray-700';
@@ -49,6 +51,7 @@ const Header = () => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [navbarOpen, setNavbarOpen] = useState(false); // State for the navbar collapse
   const [isLoading, setIsLoading] = useState(false);
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
 
   const navbarRef = useRef<HTMLDivElement>(null);
 
@@ -357,9 +360,24 @@ const Header = () => {
                               {t('Users')}
                             </NavLink>
                           </li>
-                          <li className="border-t border-gray-200 dark:border-gray-700 mt-1"></li>
                         </>
                       )}
+                      <li>
+                        <button
+                          onClick={() => {
+                            handleLinkClick();
+                            setPasswordModalOpen(true);
+                          }}
+                          className="flex w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-600"
+                          data-testid="changePasswordMenu"
+                        >
+                          <div className="text-lg me-2">
+                            <BsKeyFill />
+                          </div>
+                          {t('Change Password')}
+                        </button>
+                      </li>
+                      <li className="border-t border-gray-200 dark:border-gray-700 mt-1"></li>
                       <li>
                         <button
                           onClick={() => updatePageData()}
@@ -613,6 +631,30 @@ const Header = () => {
                   </div>
                 )}
 
+                <div
+                  className={
+                    isAdmin
+                      ? ''
+                      : 'mt-4 border-t border-gray-200 dark:border-gray-700'
+                  }
+                >
+                  <ul>
+                    <li>
+                      <button
+                        onClick={() => {
+                          handleLinkClick();
+                          setPasswordModalOpen(true);
+                        }}
+                        className="flex w-full items-center px-4 py-2 text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
+                        data-testid="changePasswordMenuMobile"
+                      >
+                        <BsKeyFill className="mr-3 text-lg" />
+                        {t('Change Password')}
+                      </button>
+                    </li>
+                  </ul>
+                </div>
+
                 <div className="mt-4 border-t border-gray-200 dark:border-gray-700">
                   <ul>
                     <li>
@@ -650,6 +692,9 @@ const Header = () => {
           </div>
         )}
       </nav>
+      {passwordModalOpen && (
+        <ChangePasswordModal onClose={() => setPasswordModalOpen(false)} />
+      )}
     </header>
   );
 };

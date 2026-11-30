@@ -32,7 +32,6 @@
   "status_waiting_feedback": "Válaszra vár",
   "status_ready": "Kész",
   "status_delivered": "Átadva",
-
   "Service": "Szerviz",
   "Recipient": "Átvevő",
   "Settings": "Beállítások",
@@ -211,7 +210,6 @@
   "By signing in, you agree to our": "A bejelentkezéssel elfogadod az ",
   "Terms and Conditions.": "ÁSZF-et",
   "Terms and Conditions": "Általános Szerződési Feltételek",
-
   "Reports": "Jelentések",
   "Summary Dashboard": "Összefoglaló",
   "Cost Overview": "Költségáttekintés",
@@ -274,5 +272,20 @@
   "(Mobile)": "(Mobil)",
   "(Web)": "(Web)",
   "Shop-based Data Sharing": "Bolt alapú adatmegosztás",
-  "When enabled, shop members can see all documents belonging to their shops instead of only their own": "Ha engedélyezve van, a bolt tagjai az összes, a boltjaikhoz tartozó dokumentumot láthatják a saját dokumentumaik helyett"
+  "When enabled, shop members can see all documents belonging to their shops instead of only their own": "Ha engedélyezve van, a bolt tagjai az összes, a boltjaikhoz tartozó dokumentumot láthatják a saját dokumentumaik helyett",
+  "Change Password": "Jelszó módosítása",
+  "Current Password": "Jelenlegi jelszó",
+  "New Password": "Új jelszó",
+  "Passwords mismatch": "A jelszavak nem egyeznek",
+  "The new password must differ from the current one": "Az új jelszónak különböznie kell a jelenlegitől",
+  "Password changed successfully": "A jelszó sikeresen módosítva",
+  "Close": "Bezárás",
+  "Password is missing": "Hiányzó jelszó",
+  "Please check your password. It should be 6+ characters": "Ellenőrizd a jelszót, legalább 6 karakter hosszú legyen",
+  "Incorrect password": "Helytelen jelszó",
+  "Invalid Credentials": "Hibás bejelentkezési adatok",
+  "The number of requests exceeds the maximum allowed.": "Túl sok próbálkozás, próbáld újra később.",
+  "Please sign out and sign in again before changing the password": "Jelszómódosítás előtt jelentkezz ki, majd be újra",
+  "Network error, please try again": "Hálózati hiba, próbáld újra",
+  "Failed to change password": "A jelszó módosítása sikertelen"
 }

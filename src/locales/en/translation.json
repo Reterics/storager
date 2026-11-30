@@ -26,7 +26,6 @@
   "status_waiting_feedback": "Waiting to customer",
   "status_ready": "Ready",
   "status_delivered": "Done",
-
   "Service": "Service",
   "Recipient": "Recipient",
   "Settings": "Settings",
@@ -211,7 +210,6 @@
   "By signing in, you agree to our": "By signing in, you agree to our",
   "Terms and Conditions.": "Terms and Conditions.",
   "Terms and Conditions": "Terms and Conditions",
-
   "Reports": "Reports",
   "Summary Dashboard": "Summary Dashboard",
   "Cost Overview": "Cost Overview",
@@ -274,5 +272,20 @@
   "(Mobile)": "(Mobile)",
   "(Web)": "(Web)",
   "Shop-based Data Sharing": "Shop-based Data Sharing",
-  "When enabled, shop members can see all documents belonging to their shops instead of only their own": "When enabled, shop members can see all documents belonging to their shops instead of only their own"
+  "When enabled, shop members can see all documents belonging to their shops instead of only their own": "When enabled, shop members can see all documents belonging to their shops instead of only their own",
+  "Change Password": "Change Password",
+  "Current Password": "Current Password",
+  "New Password": "New Password",
+  "Passwords mismatch": "Passwords mismatch",
+  "The new password must differ from the current one": "The new password must differ from the current one",
+  "Password changed successfully": "Password changed successfully",
+  "Close": "Close",
+  "Password is missing": "Password is missing",
+  "Please check your password. It should be 6+ characters": "Please check your password. It should be 6+ characters",
+  "Incorrect password": "Incorrect password",
+  "Invalid Credentials": "Invalid Credentials",
+  "The number of requests exceeds the maximum allowed.": "The number of requests exceeds the maximum allowed.",
+  "Please sign out and sign in again before changing the password": "Please sign out and sign in again before changing the password",
+  "Network error, please try again": "Network error, please try again",
+  "Failed to change password": "Failed to change password"
 }
