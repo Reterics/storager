@@ -252,6 +252,8 @@
   "Leasing functionality for rental operations": "Bérlési műveletek kezelése",
   "Simple invoices as form of notes": "Egyszerű számlák jegyzet formátumban",
   "Enhanced invoice functionality with additional fields": "Bővített számlázási szolgáltatások",
+  "Download Archives": "Archív adatok letöltése",
+  "The Update button also downloads data older than 6 months": "A Frissítés gomb a 6 hónapnál régebbi adatokat is letölti",
   "Qty.": "Db.",
   "All users": "Mindenki",
   "Back": "Vissza",

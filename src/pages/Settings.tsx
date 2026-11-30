@@ -51,6 +51,7 @@ function Settings() {
     enableLeasing: false,
     enableInvoiceNotes: false,
     enableExtendedInvoices: false,
+    downloadArchives: false,
   };
 
   const [shouldSave, setShouldSave] = useState(false);
@@ -274,6 +275,16 @@ function Settings() {
                 onChange={(e) => modules.advancedInvoices && changeType(e)}
                 description={t(
                   'Enhanced invoice functionality with additional fields',
+                )}
+              />
+
+              <StyledToggle
+                label={t('Download Archives')}
+                name="downloadArchives"
+                checked={!!settingsItems.downloadArchives}
+                onChange={changeType}
+                description={t(
+                  'The Update button also downloads data older than 6 months',
                 )}
               />
 

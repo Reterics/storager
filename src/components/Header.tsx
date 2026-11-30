@@ -84,6 +84,10 @@ const Header = () => {
       setIsLoading(true);
     });
 
+    // With "Download Archives" enabled, time-series data older than the
+    // cold-start window (6 months) is downloaded as well
+    const fullHistory = !!dbContext?.data.settings?.downloadArchives;
+
     switch (page) {
       case 'items':
         await dbContext?.refreshData('items');
@@ -94,15 +98,15 @@ const Header = () => {
         await dbContext?.refreshData('users');
         break;
       case 'invoices':
-        await dbContext?.refreshData('invoices');
+        await dbContext?.refreshData('invoices', fullHistory);
         await dbContext?.refreshData('users');
         break;
       case 'leases':
-        await dbContext?.refreshData('leases');
+        await dbContext?.refreshData('leases', fullHistory);
         await dbContext?.refreshData('users');
         break;
       case 'transactions':
-        await dbContext?.refreshData('transactions');
+        await dbContext?.refreshData('transactions', fullHistory);
         await dbContext?.refreshData('users');
         break;
       case 'service':
@@ -113,7 +117,7 @@ const Header = () => {
         firebaseModel.invalidateCache('leaseCompletions');
         firebaseModel.invalidateCache('completions');
         // Refresh without a key triggers a full context reload for these multi-collection pages
-        await dbContext?.refreshData();
+        await dbContext?.refreshData(undefined, fullHistory);
         break;
       case 'settings':
         await dbContext?.refreshData('settings');

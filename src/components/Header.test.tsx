@@ -293,6 +293,26 @@ describe('Header', () => {
     }
   });
 
+  it('Update requests full history when Download Archives is enabled', async () => {
+    dbCtx.data.settings = { ...dbCtx.data.settings, downloadArchives: true };
+
+    for (const [page, expected] of [
+      ['transactions', ['transactions', true]],
+      ['service', [undefined, true]],
+    ] as const) {
+      const { unmount } = renderUI('/', `?page=${page}`);
+      fireEvent.click(screen.getByTestId('userMenuButton'));
+      fireEvent.click(screen.getByText('Update'));
+
+      await waitFor(() => {
+        expect(dbCtx.refreshData).toHaveBeenCalledWith(...expected);
+      });
+
+      unmount();
+      (dbCtx.refreshData as Mock).mockClear();
+    }
+  });
+
   it('service & recycle: invalidates caches and refreshes users', async () => {
     const keys = [
       'deleted',
@@ -313,7 +333,8 @@ describe('Header', () => {
             configModule.firebaseModel.invalidateCache,
           ).toHaveBeenCalledWith(k),
         );
-        expect(dbCtx.refreshData).toHaveBeenCalledWith();
+        // Download Archives is off: no full history
+        expect(dbCtx.refreshData).toHaveBeenCalledWith(undefined, false);
       });
 
       unmount();

@@ -8,6 +8,7 @@ import type {
 import {
   db,
   firebaseCollections,
+  coldStartDays,
   firebaseModel,
   getCollection,
   modules,
@@ -46,6 +47,17 @@ const userIsolatedKeys: ContextDataType[] = [
   'leaseCompletions',
 ];
 
+/** Time-series collections limited to the last `coldStartDays` on a cold start */
+const coldStartWindowedKeys: ContextDataType[] = [
+  'services',
+  'completions',
+  'archive',
+  'invoices',
+  'transactions',
+  'leases',
+  'leaseCompletions',
+];
+
 export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
   const authContext = useContext(AuthContext);
   const shopContext = useContext(ShopContext);
@@ -57,6 +69,22 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
   });
   const renderAfterCalled = useRef(false);
   const contextLoadInFlight = useRef<Promise<void> | null>(null);
+  // Collections whose full history was downloaded in this session; later
+  // re-fetches (e.g. after a save) keep the full history instead of cutting it back
+  const fullHistoryKeys = useRef(new Set<ContextDataType>());
+
+  /** Max document age (days) to fetch when the collection has no local cache */
+  const coldStartWindow = (key: ContextDataType, fullHistory = false) => {
+    if (!coldStartWindowedKeys.includes(key)) {
+      return undefined;
+    }
+    // Only a collection without cache is re-downloaded (a cached one is delta
+    // synced), so only then does the full-history request apply to it
+    if (fullHistory && !firebaseModel.getCached(firebaseCollections[key])) {
+      fullHistoryKeys.current.add(key);
+    }
+    return fullHistoryKeys.current.has(key) ? undefined : coldStartDays;
+  };
 
   const filterByOwner = <T,>(
     key: ContextDataType,
@@ -159,19 +187,19 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const getContextData = (): Promise<void> => {
+  const getContextData = (fullHistory = false): Promise<void> => {
     // Prevent concurrent full-context loads; if one is in-flight, reuse its promise
     if (contextLoadInFlight.current) {
       return contextLoadInFlight.current;
     }
-    const promise = _getContextDataImpl().finally(() => {
+    const promise = _getContextDataImpl(fullHistory).finally(() => {
       contextLoadInFlight.current = null;
     });
     contextLoadInFlight.current = promise;
     return promise;
   };
 
-  const _getContextDataImpl = async () => {
+  const _getContextDataImpl = async (fullHistory = false) => {
     const totalSteps =
       2 + // users + settings
       10 + // services, completions, shops, items, parts, archive, types, invoices, postProcess x2
@@ -239,6 +267,7 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
           enableInvoiceNotes: settingsRaw.enableInvoiceNotes,
           enableExtendedInvoices:
             modules.advancedInvoices && settingsRaw.enableExtendedInvoices,
+          downloadArchives: settingsRaw.downloadArchives,
           dataIsolationMode: settingsRaw.dataIsolationMode,
           signaturesMigratedAt: settingsRaw.signaturesMigratedAt,
         };
@@ -287,14 +316,14 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
       services = (await getCollection(
         firebaseCollections.services,
         false,
-        undefined,
+        coldStartWindow('services', fullHistory),
         ownerUid,
       )) as ServiceData[];
       progress('completions');
       completions = (await getCollection(
         firebaseCollections.completions,
         false,
-        undefined,
+        coldStartWindow('completions', fullHistory),
         ownerUid,
       )) as ServiceCompleteData[];
       progress('shops');
@@ -306,6 +335,8 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
       progress('archive');
       archive = (await getCollection(
         firebaseCollections.archive,
+        false,
+        coldStartWindow('archive', fullHistory),
       )) as ContextDataValueType[];
       progress('types');
       types = (await getCollection(
@@ -315,7 +346,7 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
       invoices = (await getCollection(
         firebaseCollections.invoices,
         false,
-        undefined,
+        coldStartWindow('invoices', fullHistory),
         ownerUid,
       )) as InvoiceType[];
       if (modules.transactions) {
@@ -323,7 +354,7 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
         transactions = (await getCollection(
           firebaseCollections.transactions,
           false,
-          undefined,
+          coldStartWindow('transactions', fullHistory),
           ownerUid,
         )) as Transaction[];
       }
@@ -332,14 +363,14 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
         leases = (await getCollection(
           firebaseCollections.leases,
           false,
-          undefined,
+          coldStartWindow('leases', fullHistory),
           ownerUid,
         )) as Transaction[];
         progress('completions');
         leaseCompletions = (await getCollection(
           firebaseCollections.leaseCompletions,
           false,
-          undefined,
+          coldStartWindow('leaseCompletions', fullHistory),
           ownerUid,
         )) as Transaction[];
       }
@@ -607,7 +638,7 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
     return authContext.user?.uid;
   };
 
-  const refreshData = async (key?: ContextDataType) => {
+  const refreshData = async (key?: ContextDataType, fullHistory = false) => {
     if (key) {
       // Only re-fetch the single requested collection instead of all collections
       firebaseModel.invalidateCache(key);
@@ -617,7 +648,7 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
       let freshData = await getCollection(
         firebaseCollections[key],
         false,
-        undefined,
+        coldStartWindow(key, fullHistory),
         ownerUid,
       );
       if (key === 'items' || key === 'parts') {
@@ -636,7 +667,7 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
       });
       firebaseModel.sync();
     } else {
-      await getContextData();
+      await getContextData(fullHistory);
     }
   };
 
@@ -651,7 +682,7 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
         await getCollection(
           firebaseCollections[key],
           false,
-          undefined,
+          coldStartWindow(key),
           ownerUid,
         ),
       );

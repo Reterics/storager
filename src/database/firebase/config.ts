@@ -29,6 +29,13 @@ export const modules = {
   advancedInvoices: import.meta.env.VITE_ADVANCED_INVOICES === 'true',
 };
 
+/**
+ * On a cold start (no local cache), time-series collections only fetch documents
+ * updated within this many days. Older data is fetched by the Update button when
+ * the "Download Archives" feature setting is enabled.
+ */
+export const coldStartDays = 183;
+
 export const firebaseCollections = {
   shops: import.meta.env.VITE_FIREBASE_DB_SHOPS || 'shops',
   items: import.meta.env.VITE_FIREBASE_DB_ITEMS || 'items',

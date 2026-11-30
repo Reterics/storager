@@ -525,6 +525,8 @@ export interface SettingsItems extends GeneralCollectionEntry {
   enableLeasing?: boolean;
   enableInvoiceNotes?: boolean;
   enableExtendedInvoices?: boolean;
+  /** Update button downloads the full history instead of the last 6 months */
+  downloadArchives?: boolean;
 
   dataIsolationMode?: 'user' | 'shop';
 

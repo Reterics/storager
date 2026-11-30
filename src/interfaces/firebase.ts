@@ -83,7 +83,8 @@ export type ContextDataValueType =
 
 export interface DBContextType {
   data: ContextData;
-  refreshData: (key?: ContextDataType) => Promise<void>;
+  /** fullHistory: download data older than the cold-start window too */
+  refreshData: (key?: ContextDataType, fullHistory?: boolean) => Promise<void>;
   setData: (
     key: ContextDataType,
     value: ContextDataValueType,
