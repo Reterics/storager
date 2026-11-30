@@ -72,7 +72,6 @@ export default function PrintableVersionFrame({
     <div
       id="printable-modal"
       className="flex justify-center items-center flex-col w-full max-w-[95vw] sm:min-w-[640px] mx-auto"
-      style={{ zIndex: 999 }}
     >
       <div className="flex justify-between mb-2 min-w-60 no-print">
         {(buttons || []).map((button, index) => (
