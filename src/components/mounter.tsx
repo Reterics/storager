@@ -43,7 +43,9 @@ const mountComponent = <P, R = boolean>(
     };
 
     root.render(
-      <div className="fixed top-0 left-0">
+      // A fixed wrapper creates its own stacking context, so it needs a z-index
+      // above GeneralModal (999) to show on top of modals that are already open.
+      <div className="fixed top-0 left-0" style={{ zIndex: 1000 }}>
         <Component {...(props as P)} onClose={handleClose} onSave={onSave} />
       </div>,
     );
