@@ -13,8 +13,19 @@ import {
   getDocs,
   where,
   deleteDoc,
+  deleteField,
   writeBatch,
 } from 'firebase/firestore';
+import { persistedStores, saveToIndexedDB } from '../../utils/indexedDB.ts';
+import type { SignatureDoc } from './signatures.ts';
+import {
+  buildSignatureDoc,
+  cacheSignatureLocally,
+  createSignatureRef,
+  isInlineSignature,
+  storeSignature,
+  storeSignatureInBatch,
+} from './signatures.ts';
 import type {
   CommonCollectionData,
   ContextDataValueType,
@@ -32,6 +43,15 @@ import type {
   Transaction,
   TransactionType,
 } from '../../interfaces/interfaces.ts';
+
+interface SignatureSplit {
+  /** Data to write to the parent document */
+  payload: Record<string, unknown>;
+  /** Signature to write to the signatures collection, if there was an inline one */
+  signature?: { ref: string; data: SignatureDoc };
+  /** True when the parent's `signature` field is being removed */
+  stripped: boolean;
+}
 
 type operationType =
   | 'remove'
@@ -69,6 +89,7 @@ export default class FirebaseDBModel extends DBModel {
   protected _user: User | null | undefined;
   protected _logFailCount: number;
   protected _shopId: string | undefined;
+  protected _signatureCollections: string[];
 
   constructor(options?: {
     ttl?: TTLData;
@@ -76,6 +97,7 @@ export default class FirebaseDBModel extends DBModel {
     enableLogs?: boolean;
     transactions?: boolean;
     collectionsToLog?: string[];
+    signatureCollections?: string[];
   }) {
     super(options);
     this._app = initializeApp({
@@ -92,6 +114,115 @@ export default class FirebaseDBModel extends DBModel {
     this._enableTransactions = !!options?.transactions;
     this._collectionsToLog = options?.collectionsToLog || [];
     this._logFailCount = 0;
+    this._signatureCollections = options?.signatureCollections || [];
+  }
+
+  /**
+   * Inline base64 signatures make documents ~25KB each, which made the startup
+   * sync download 100MB+. For signature-bearing collections we move the image
+   * into the `signatures` collection and keep only `signatureRef` on the parent.
+   */
+  protected splitSignature(
+    item: Record<string, unknown>,
+    table: string,
+  ): SignatureSplit {
+    if (!this._signatureCollections.includes(table) || !('signature' in item)) {
+      return { payload: item, stripped: false };
+    }
+    const value = item.signature;
+    if (!isInlineSignature(value) && value) {
+      // Unknown format (e.g. a URL): leave untouched
+      return { payload: item, stripped: false };
+    }
+    const payload: Record<string, unknown> = {
+      ...item,
+      signature: deleteField(),
+    };
+    if (!isInlineSignature(value)) {
+      return { payload, stripped: true };
+    }
+    const ref = createSignatureRef(table, String(item.id));
+    payload.signatureRef = ref;
+    return {
+      payload,
+      stripped: true,
+      signature: { ref, data: buildSignatureDoc(value, table, item) },
+    };
+  }
+
+  /**
+   * The signature migration strips images server-side without touching
+   * docUpdated (it is shown as the version date), so delta sync would keep the
+   * old, image-heavy cached copies forever. Drop those caches once per run.
+   * Returns true when caches were reset.
+   *
+   * The marker is stored only after the persisted stores and mtime are cleared:
+   * otherwise a tablet killed before the refetch is saved would reload the old
+   * cache next time, with no mtime, and silently skip changes made meanwhile.
+   */
+  async resetCachesAfterSignatureMigration(
+    marker: number | undefined,
+    tables: string[],
+  ): Promise<boolean> {
+    if (!marker) return false;
+    const key =
+      (import.meta.env.VITE_INDEXED_DB || 'storagerDB') +
+      '.signaturesMigratedAt';
+    try {
+      if (localStorage.getItem(key) === String(marker)) return false;
+    } catch {
+      return false;
+    }
+
+    tables.forEach((table) => this.invalidateCache(table));
+    const deleted = this._cache['deleted'];
+    if (Array.isArray(deleted)) {
+      deleted.forEach((entry) => {
+        if (isInlineSignature(entry.signature)) delete entry.signature;
+      });
+    }
+
+    try {
+      for (const table of tables) {
+        // An empty array clears the store (undefined would skip it).
+        // Unknown store names (renamed collections) would throw on every launch.
+        if (persistedStores.includes(table)) {
+          await saveToIndexedDB(table, []);
+        }
+      }
+      await saveToIndexedDB('mtime', this._mtime);
+      if (Array.isArray(deleted)) {
+        await saveToIndexedDB('deleted', deleted);
+      }
+      localStorage.setItem(key, String(marker));
+    } catch (e) {
+      // Marker not stored: the reset is retried on the next launch
+      console.error('Failed to persist signature migration cache reset', e);
+    }
+    console.log('Signature migration detected, caches reset for', tables);
+    return true;
+  }
+
+  /** Mirror a successful split on the in-memory item and cached entry */
+  protected applySignatureSplit(
+    item: Record<string, unknown>,
+    table: string,
+    split: SignatureSplit,
+  ) {
+    if (!split.stripped) return;
+    delete item.signature;
+    if (split.signature) {
+      item.signatureRef = split.signature.ref;
+    }
+    const cached = this.getCachedEntry(item.id as string, table);
+    if (cached && cached !== item) {
+      // The cached entry is a separate object merged from `item` before the
+      // split was applied, so it must get the new ref too
+      delete cached.signature;
+      if (split.signature) {
+        cached.signatureRef = split.signature.ref;
+      }
+    }
   }
 
   set enableTransactions(value: boolean) {
@@ -498,8 +629,24 @@ export default class FirebaseDBModel extends DBModel {
       item.docUpdated = new Date().getTime();
     }
 
+    const record = item as unknown as Record<string, unknown>;
+    let split = this.splitSignature(record, table);
+    if (split.signature) {
+      // Store the signature first, so a parent never points to a missing image
+      try {
+        await storeSignature(
+          this._db,
+          split.signature.ref,
+          split.signature.data,
+        );
+      } catch (e) {
+        console.error('Failed to store signature, keeping it inline', e);
+        split = { payload: record, stripped: false };
+      }
+    }
+
     // Use setDoc with { merge: true } to update or create the document
-    await setDoc(modelRef, item, { merge: true }).catch((e) => {
+    await setDoc(modelRef, split.payload, { merge: true }).catch((e) => {
       console.error(e);
       error = e;
     });
@@ -522,15 +669,40 @@ export default class FirebaseDBModel extends DBModel {
       table,
       item as CommonCollectionData,
     );
+    if (!error && split.stripped) {
+      this.applySignatureSplit(record, table, split);
+    }
     this.sync();
   }
 
   async updateAll(items: ContextDataValueType[], table: string): Promise<void> {
     // Firebase has a limit of 500 operations per batch
     const BATCH_LIMIT = 500;
+    // Keep batches well below Firestore's 10MB request limit when they carry images
+    // (legacy inline images reach ~140KB, so 20 per batch stays under ~3MB)
+    const SIGNATURE_LIMIT = 20;
     let currentBatch = writeBatch(this._db);
     let operationCount = 0;
+    let signatureCount = 0;
     let modelRef;
+    const batchSignatures: { ref: string; image: string }[] = [];
+    const pendingSplits: {
+      record: Record<string, unknown>;
+      split: SignatureSplit;
+    }[] = [];
+    const commitBatch = async () => {
+      await currentBatch.commit();
+      // Only drop inline images once the batch carrying them is committed
+      for (const p of pendingSplits.splice(0)) {
+        this.applySignatureSplit(p.record, table, p.split);
+      }
+      for (const s of batchSignatures.splice(0)) {
+        await cacheSignatureLocally(s.ref, s.image);
+      }
+      currentBatch = writeBatch(this._db);
+      operationCount = 0;
+      signatureCount = 0;
+    };
 
     for (const item of items) {
       if (!item) {
@@ -560,15 +732,31 @@ export default class FirebaseDBModel extends DBModel {
         item.docUpdated = new Date().getTime();
       }
 
-      currentBatch.set(modelRef, item, { merge: true });
-      operationCount++;
-
-      // If we've reached the batch limit, commit the current batch and start a new one
-      if (operationCount >= BATCH_LIMIT) {
-        await currentBatch.commit();
-        currentBatch = writeBatch(this._db);
-        operationCount = 0;
+      const record = item as unknown as Record<string, unknown>;
+      const split = this.splitSignature(record, table);
+      const ops = split.signature ? 2 : 1;
+      if (
+        operationCount + ops > BATCH_LIMIT ||
+        (split.signature && signatureCount >= SIGNATURE_LIMIT)
+      ) {
+        await commitBatch();
       }
+
+      if (split.signature) {
+        storeSignatureInBatch(
+          this._db,
+          currentBatch,
+          split.signature.ref,
+          split.signature.data,
+        );
+        batchSignatures.push({
+          ref: split.signature.ref,
+          image: split.signature.data.image,
+        });
+        signatureCount++;
+      }
+      currentBatch.set(modelRef, split.payload, { merge: true });
+      operationCount += ops;
 
       if (item && imageCache) {
         // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -580,11 +768,14 @@ export default class FirebaseDBModel extends DBModel {
         table,
         item as CommonCollectionData,
       );
+      if (split.stripped) {
+        pendingSplits.push({ record, split });
+      }
     }
 
     // Commit any remaining operations
     if (operationCount > 0) {
-      await currentBatch.commit();
+      await commitBatch();
     }
 
     this.sync();

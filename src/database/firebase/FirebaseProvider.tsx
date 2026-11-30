@@ -240,6 +240,7 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
           enableExtendedInvoices:
             modules.advancedInvoices && settingsRaw.enableExtendedInvoices,
           dataIsolationMode: settingsRaw.dataIsolationMode,
+          signaturesMigratedAt: settingsRaw.signaturesMigratedAt,
         };
       } else {
         progress('Settings');
@@ -263,6 +264,17 @@ export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
         }
       }
     }
+
+    await firebaseModel.resetCachesAfterSignatureMigration(
+      settings.signaturesMigratedAt,
+      [
+        firebaseCollections.services,
+        firebaseCollections.completions,
+        firebaseCollections.leases,
+        firebaseCollections.leaseCompletions,
+        firebaseCollections.archive,
+      ],
+    );
 
     if (user) {
       const isShopMode = (settings.dataIsolationMode ?? 'shop') === 'shop';

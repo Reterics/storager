@@ -33,3 +33,5 @@ public/uploads
 src/locales/*
 !src/locales/hu/
 !src/locales/en/
+dist-prod-backu
+dev-dist

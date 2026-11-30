@@ -40,6 +40,7 @@ export function leaseDataToPrintable(
       [{ [t('Date')]: item.date || '' }],
     ],
     signature: item.signature,
+    signatureRef: item.signatureRef,
   };
 }
 
@@ -70,6 +71,7 @@ export function leaseCompletionToPrintable(
       [{ [t('Date')]: item.date || '' }],
     ],
     signature: item.signature ? item.signature : undefined,
+    signatureRef: item.signatureRef,
   };
 }
 

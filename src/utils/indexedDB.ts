@@ -3,31 +3,33 @@ import type { CommonCollectionData, TTLData } from '../interfaces/firebase.ts';
 
 const storageDBName = import.meta.env.VITE_INDEXED_DB || 'storagerDB';
 
+export const persistedStores = [
+  'shops',
+  'deleted',
+  'items',
+  'parts',
+  'services',
+  'completions',
+  'settings',
+  'users',
+  'archive',
+  'types',
+  'mtime',
+  'ttl',
+  'leases',
+  'leaseCompletions',
+  'images',
+  'backup',
+  'logs',
+  'invoices',
+  'transactions',
+  'signatures',
+];
+
 export function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(storageDBName, 7);
-
-    const stores = [
-      'shops',
-      'deleted',
-      'items',
-      'parts',
-      'services',
-      'completions',
-      'settings',
-      'users',
-      'archive',
-      'types',
-      'mtime',
-      'ttl',
-      'leases',
-      'leaseCompletions',
-      'images',
-      'backup',
-      'logs',
-      'invoices',
-      'transactions',
-    ];
+    const request = indexedDB.open(storageDBName, 8);
+    const stores = persistedStores;
     request.onupgradeneeded = function (event: IDBVersionChangeEvent) {
       // eslint-disable-next-line @typescript-eslint/ban-ts-comment
       // @ts-expect-error
@@ -42,10 +44,21 @@ export function openDatabase(): Promise<IDBDatabase> {
       });
     };
 
+    request.onblocked = function () {
+      // An older tab still holds a connection to the previous version; the
+      // open completes once that tab closes (or reloads).
+      console.warn(
+        'IndexedDB upgrade is blocked by another open tab of this app. Close other tabs to continue.',
+      );
+    };
+
     request.onsuccess = function (event) {
       // eslint-disable-next-line @typescript-eslint/ban-ts-comment
       // @ts-expect-error
-      resolve(event.target?.result as IDBDatabase);
+      const db = event.target?.result as IDBDatabase;
+      // Let future version upgrades from a newer tab proceed instead of blocking
+      db.onversionchange = () => db.close();
+      resolve(db);
     };
 
     request.onerror = function (event) {
@@ -138,5 +151,35 @@ export async function loadFromIndexedDB(key: string) {
       // @ts-expect-error
       reject(event_1.target?.error);
     };
+  });
+}
+
+// Read a single entry by key (for stores holding individually keyed records)
+export async function getIndexedDBEntry<T = unknown>(
+  storeName: string,
+  key: string,
+): Promise<T | null> {
+  const db = await openDatabase();
+  return await new Promise<T | null>((resolve, reject) => {
+    const request = db
+      .transaction([storeName], 'readonly')
+      .objectStore(storeName)
+      .get(key);
+    request.onsuccess = () => resolve((request.result as T) ?? null);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+// Insert or replace a single entry without clearing the rest of the store
+export async function putIndexedDBEntry(
+  storeName: string,
+  value: { key: string; [k: string]: unknown },
+): Promise<void> {
+  const db = await openDatabase();
+  return await new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction([storeName], 'readwrite');
+    transaction.objectStore(storeName).put(value);
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
   });
 }

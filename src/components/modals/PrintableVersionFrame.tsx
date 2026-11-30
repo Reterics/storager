@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import PrintablePaper from '../elements/PrintablePaper.tsx';
 import { useEffect, useRef } from 'react';
 import { downloadElementAsPDF } from '../../utils/printViewHandler.ts';
+import { useSignatureImage } from '../../utils/useSignatureImage.ts';
 
 export default function PrintableVersionFrame({
   onClose,
@@ -14,6 +15,8 @@ export default function PrintableVersionFrame({
   const { t } = useTranslation();
 
   const printRef = useRef<HTMLDivElement>(null);
+  const { image: signatureImage, loading: signatureLoading } =
+    useSignatureImage(formData?.signature, formData?.signatureRef);
 
   const buttons: GeneralModalButtons[] = [
     {
@@ -51,7 +54,8 @@ export default function PrintableVersionFrame({
   };
 
   useEffect(() => {
-    if (formData?.printNow && printRef.current) {
+    // Wait for a lazily loaded signature, so it ends up in the PDF
+    if (formData?.printNow && !signatureLoading && printRef.current) {
       downloadElementAsPDF(printRef.current).then(() => {
         if (typeof onClose === 'function') {
           onClose();
@@ -60,7 +64,7 @@ export default function PrintableVersionFrame({
         }
       });
     }
-  }, [formData, onClose]);
+  }, [formData, onClose, signatureLoading]);
 
   if (!formData) return null;
 
@@ -91,9 +95,7 @@ export default function PrintableVersionFrame({
         style={{ paddingTop: '20mm', background: 'white' }}
       >
         <PrintablePaper data={formData.data} ref={printRef}>
-          {formData.signature && (
-            <img alt={'Signature'} src={formData.signature} />
-          )}
+          {signatureImage && <img alt={'Signature'} src={signatureImage} />}
         </PrintablePaper>
       </div>
       <div className="flex justify-between mt-2 min-w-60 no-print">

@@ -69,6 +69,19 @@ export const firebaseModel = new FirebaseDBModel({
   enableLogs: modules.logs,
   transactions: modules.transactions,
   collectionsToLog: ['parts', 'items', 'shops'],
+  // Callers pass either the context key or the configured collection name
+  signatureCollections: [
+    ...new Set([
+      'services',
+      'completions',
+      'leases',
+      'leaseCompletions',
+      firebaseCollections.services,
+      firebaseCollections.completions,
+      firebaseCollections.leases,
+      firebaseCollections.leaseCompletions,
+    ]),
+  ],
 });
 
 const app = firebaseModel.getApp();

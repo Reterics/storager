@@ -5,7 +5,7 @@ import type {
   ReactEventHandler,
 } from 'react';
 import type { GeoPoint } from 'firebase/firestore';
-import type { PDFData } from './pdf.ts';
+import type { PrintViewData } from './pdf.ts';
 import type { ContextDataType } from './firebase.ts';
 
 export type onClickReturn = void | false | Promise<void | false>;
@@ -360,6 +360,8 @@ export interface ServiceData extends GeneralCollectionEntry {
   coordinates?: GeoPoint;
   serviceStatus?: ServiceStatus;
   signature?: string;
+  /** Id of the document in the `signatures` collection holding the image */
+  signatureRef?: string;
   date?: string;
 
   onUpdate?: boolean;
@@ -396,6 +398,8 @@ export interface ServiceCompleteData extends GeneralCollectionEntry {
   date?: string;
 
   signature?: string;
+  /** Id of the document in the `signatures` collection holding the image */
+  signatureRef?: string;
 }
 
 export interface ServiceCompletionModalInput {
@@ -426,6 +430,8 @@ export interface Lease extends GeneralCollectionEntry {
   expected_cost?: string;
   type?: string;
   signature?: string;
+  /** Id of the document in the `signatures` collection holding the image */
+  signatureRef?: string;
   date?: string;
   onUpdate?: boolean;
 }
@@ -447,6 +453,8 @@ export interface LeaseCompletion extends GeneralCollectionEntry {
   rental_description?: string;
   date?: string;
   signature?: string;
+  /** Id of the document in the `signatures` collection holding the image */
+  signatureRef?: string;
 }
 
 export interface LeaseModalProps {
@@ -520,6 +528,9 @@ export interface SettingsItems extends GeneralCollectionEntry {
 
   dataIsolationMode?: 'user' | 'shop';
 
+  /** Set by scripts/migrate-signatures.mjs; clients drop stale caches when it changes */
+  signaturesMigratedAt?: number;
+
   // Optional Hosting info override fields
   hostingProvider?: string;
   hostingHq?: string;
@@ -556,7 +567,7 @@ export interface UserModalInput {
 
 export interface PrintableModalInput {
   onClose?: () => void;
-  formData: { data: PDFData; signature?: string; printNow?: boolean } | null;
+  formData: PrintViewData | null;
 }
 
 export interface ListModalArguments {

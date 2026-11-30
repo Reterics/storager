@@ -10,6 +10,7 @@ import type { TFunction } from 'i18next';
 export interface PrintableDataProps {
   data: PDFData;
   signature?: string;
+  signatureRef?: string;
   printNow?: boolean;
 }
 
@@ -52,6 +53,7 @@ export const serviceDataToPrintable = (
                     ['Content'],*/
     ],
     signature: item.signature,
+    signatureRef: item.signatureRef,
   };
 };
 
@@ -84,6 +86,7 @@ export const completionFormToPrintable = (
       [{ [t('Date')]: item.date || '' }],
     ],
     signature: item.signature ? item.signature : undefined,
+    signatureRef: item.signatureRef,
   };
 };
 

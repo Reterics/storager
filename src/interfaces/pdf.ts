@@ -9,5 +9,6 @@ export type PDFData = Array<PDFRow | PDFCol | string>;
 export type PrintViewData = {
   data: PDFData;
   signature?: string;
+  signatureRef?: string;
   printNow?: boolean;
 };
