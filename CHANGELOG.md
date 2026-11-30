@@ -1,16 +1,65 @@
-## [1.1.9] (Unreleased)
+## [1.1.9] (2026-11-30)
 
 ### Features
 
-- Added HTTPS support for Development mode
 - Login downloads only the last 6 months of services, completions, archive, invoices, transactions and leases
 - Added "Download Archives" feature setting: the Update button downloads the full history when enabled
+- Added Change Password modal to the user menu
 
 ### Bug fixes
 
 - New service and lease IDs are checked against the server, so records outside the local cache (older, soft-deleted or created on another device) are no longer overwritten
 
-[1.1.6] (2025-08-08)
+### Security
+
+- Fixed npm audit vulnerabilities (34 → 7): upgraded React Router to v7 (open redirect fix), updated all Capacitor packages to the latest v7 (core, android, cli 7.6.11; camera 7.0.5; share 7.0.4), updated `eslint-plugin-import-x` and transitive dependencies
+- Remaining, fixable only upstream: `@grpc/grpc-js` pinned by Firebase (used only by Firestore's Node build, not bundled in the web or Android app), and `glob`/`minimatch` required by `workbox-build` 7.4.1 (build-time only)
+
+### Maintenance
+
+- Updated packages and test packages
+
+## [1.1.8] (2026-11-30)
+
+### Features
+
+- Signatures are stored in a separate `signatures` collection and loaded only when printing, which reduces the startup download; local caches reset after the migration (`scripts/migrate-signatures.mjs`)
+
+## [1.1.7] (2026-03-04)
+
+### Features
+
+- Added HTTPS support for Development mode
+- Added core pages for Users, Types, Transactions, Shops, Services and Leases
+- Added extended invoice modal
+- Added Android project (Capacitor)
+- Added Data Isolation Mode setting (shop or user based), including transactions
+- Added bar chart and bucket filtering to Logs
+- Added hosting information settings
+- Added loading progress to the loading screen
+- Added language and theme selector to the login page
+- Added initial Firestore security rules
+
+### Improvements
+
+- Reduced network load with composite queries and lower data usage
+- Extended item removal methods in the Recycle Bin
+- Firestore batch writes respect the maximum operation count
+- Updated tax handling
+
+### Bug fixes
+
+- Missing storage bucket no longer breaks page load
+- Fixed navigation links
+- Fixed labor fee rounding
+- Fixed type category column
+- Fixed redundant call in Recycle Bin bulk delete
+
+### Security
+
+- Patched jsPDF DoS vulnerability, updated jsPDF and Vite, fixed npm vulnerabilities
+
+## [1.1.6] (2025-08-08)
 
 ### Bug fixes
 
@@ -22,6 +71,9 @@
 - Fixed ordering issue after editing or deleting Parts
 - Fixed editing row in Parts and Items table when it is ordered/filtered
 - Fixed "Please select" initial option in Safari (select tag)
+- Fixed invalid creation date, date and shop display in Invoices
+- Fixed shop value in the Items table
+- Fixed PDF page height calculation
 
 ### Features
 
@@ -31,6 +83,19 @@
 - Added type filters to Services
 - Added max limits to Transactions page
 - Added bulk selection to Recycle Bin
+- Added Leasing module (Leases menu, rental and return forms)
+- Added Transactions module: entries on part storage changes, labor fee, quantity and charts
+- Added activity logging and Logs page
+- Added Reports page, separated from Transactions, with chart filters
+- Added Inventory modal
+- Item and Part prices can differ per shop
+- Added generic core pages and modals (Parts page)
+- Added Confirm and Alert modals
+- Added Terms and Conditions page, linked from the login page
+- Added extended fields and filters to the invoice modal, and created time to invoices
+- Moved optional modules into Feature Settings
+- Added customer-based translation overrides
+- Optimized the UI for mobile and tablet
 
 ## [1.1.5] (2025-01-29)
 

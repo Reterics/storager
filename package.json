@@ -3,7 +3,7 @@
   "displayName": "StorageR",
   "description": "Manage your store in an easy way",
   "private": true,
-  "version": "1.1.8",
+  "version": "1.1.9",
   "repository": {
     "url": "https://github.com/Reterics/storager",
     "type": "git"
@@ -45,9 +45,9 @@
     "android:build:prod": "cross-env VITE_BASENAME=/ npm run build:prod && npx cap copy android"
   },
   "dependencies": {
-    "@capacitor/camera": "7.0.2",
-    "@capacitor/core": "7.4.2",
-    "@capacitor/share": "7.0.2",
+    "@capacitor/camera": "7.0.5",
+    "@capacitor/core": "7.6.11",
+    "@capacitor/share": "7.0.4",
     "@react-pdf/render": "4.3.0",
     "@react-pdf/renderer": "4.3.0",
     "@testing-library/jest-dom": "^6.9.1",
@@ -65,14 +65,14 @@
     "react-i18next": "^18.0.3",
     "react-icons": "^5.5.0",
     "react-leaflet": "5.0.0",
-    "react-router-dom": "6.30.6",
+    "react-router-dom": "7.18.7",
     "react-signature-pad-wrapper": "4.3.2",
     "recharts": "^2.15.4",
     "throttle-debounce": "^5.0.2"
   },
   "devDependencies": {
-    "@capacitor/android": "^7.4.2",
-    "@capacitor/cli": "^7.4.2",
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/cli": "^7.6.11",
     "@eslint/js": "^9.39.2",
     "@playwright/test": "^1.54.2",
     "@react-pdf/types": "2.9.2",
@@ -89,7 +89,7 @@
     "cross-env": "^10.1.0",
     "eslint": "^9.39.2",
     "eslint-config-prettier": "10.1.8",
-    "eslint-plugin-import-x": "^4.16.1",
+    "eslint-plugin-import-x": "^4.18.1",
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^5.2.0",
