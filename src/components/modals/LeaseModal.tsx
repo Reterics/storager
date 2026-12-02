@@ -229,6 +229,9 @@ export default function LeaseModal({
             <SignaturePad
               ref={signaturePadRef}
               debounceInterval={500}
+              // Resizing the canvas wipes it; redraw the strokes so a keyboard
+              // popup or rotation after signing doesn't save a blank signature
+              redrawOnResize
               options={{
                 minWidth: 0.5,
                 maxWidth: 2.5,

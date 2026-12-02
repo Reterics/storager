@@ -11,6 +11,10 @@ export function exportSignatureAsJpeg(
   signaturePad: SignaturePad,
   quality = 0.75,
 ): string {
+  // A canvas resize after signing leaves the pixels blank while the stroke
+  // data (and isEmpty() === false) survives: repaint from the strokes first
+  signaturePad.redraw?.();
+
   const sourceCanvas = signaturePad.canvas?.current;
   if (!sourceCanvas) {
     return signaturePad.toDataURL('image/jpeg', quality);
